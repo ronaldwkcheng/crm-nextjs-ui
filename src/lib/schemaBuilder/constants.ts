@@ -1,4 +1,4 @@
-import type { PropertyType, PropertyVisibility } from "@/gql/graphql";
+import type { PropertyType, PropertyVisibility, WebhookEventType } from "@/gql/graphql";
 
 export const INTERNAL_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 
@@ -40,4 +40,18 @@ export const VISIBILITY_LABELS: Record<PropertyVisibility, string> = {
   VISIBLE: "Visible",
   READ_ONLY: "Read-only",
   HIDDEN: "Hidden",
+};
+
+export const WEBHOOK_EVENT_TYPES: WebhookEventType[] = [
+  "INSTANCE_CREATED",
+  "INSTANCE_UPDATED",
+  "INSTANCE_DELETED",
+  "PROPERTY_VALUE_CHANGED",
+];
+
+export const WEBHOOK_EVENT_TYPE_LABELS: Record<WebhookEventType, string> = {
+  INSTANCE_CREATED: "Instance Created",
+  INSTANCE_UPDATED: "Instance Updated",
+  INSTANCE_DELETED: "Instance Deleted",
+  PROPERTY_VALUE_CHANGED: "Property Value Changed",
 };

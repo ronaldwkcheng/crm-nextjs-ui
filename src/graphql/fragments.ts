@@ -57,6 +57,18 @@ export const AssociationFieldsFragment = graphql(`
   }
 `);
 
+export const WebhookFieldsFragment = graphql(`
+  fragment WebhookFields on Webhook {
+    id
+    eventType
+    url
+    schemaInternalName
+    createdDate
+    lastUpdatedDate
+    version
+  }
+`);
+
 export const InstanceFieldsFragment = graphql(`
   fragment InstanceFields on Instance {
     id

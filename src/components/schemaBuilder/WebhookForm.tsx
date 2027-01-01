@@ -2,23 +2,15 @@
 
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { SchemaOptionsDocument } from "@/graphql/operations/schema";
-import {
-  createWebhook,
-  WEBHOOK_EVENT_TYPES,
-  type WebhookEventType,
-} from "@/lib/rest/webhook";
-import { restErrorToastMessage } from "@/lib/rest/apiError";
+import { CreateWebhookDocument } from "@/graphql/operations/webhook";
+import type { WebhookEventType } from "@/gql/graphql";
+import { WEBHOOK_EVENT_TYPE_LABELS, WEBHOOK_EVENT_TYPES } from "@/lib/schemaBuilder/constants";
 import { FormField, FORM_INPUT_CLASS } from "@/components/ui/FormField";
 import { toast } from "@/lib/ui/toast";
 
-export const WEBHOOK_EVENT_TYPE_LABELS: Record<WebhookEventType, string> = {
-  INSTANCE_CREATED: "Instance Created",
-  INSTANCE_UPDATED: "Instance Updated",
-  INSTANCE_DELETED: "Instance Deleted",
-  PROPERTY_VALUE_CHANGED: "Property Value Changed",
-};
+export { WEBHOOK_EVENT_TYPE_LABELS };
 
 const URL_PATTERN = /^https?:\/\/.+/;
 
@@ -38,7 +30,7 @@ export function WebhookForm({ formId, onSaved, onSubmittingChange }: WebhookForm
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<WebhookFormValues>({
     defaultValues: {
       eventType: WEBHOOK_EVENT_TYPES[0],
@@ -50,21 +42,27 @@ export function WebhookForm({ formId, onSaved, onSubmittingChange }: WebhookForm
   const { data } = useQuery(SchemaOptionsDocument);
   const schemas = data?.schemas.content ?? [];
 
+  const [createWebhook, { loading: submitting }] = useMutation(CreateWebhookDocument);
+
   useEffect(() => {
-    onSubmittingChange?.(isSubmitting);
-  }, [isSubmitting, onSubmittingChange]);
+    onSubmittingChange?.(submitting);
+  }, [submitting, onSubmittingChange]);
 
   async function onSubmit(values: WebhookFormValues) {
     try {
       await createWebhook({
-        eventType: values.eventType,
-        url: values.url,
-        schemaInternalName: values.schemaInternalName || undefined,
+        variables: {
+          input: {
+            eventType: values.eventType,
+            url: values.url,
+            schemaInternalName: values.schemaInternalName || null,
+          },
+        },
       });
       toast.success("Webhook created.");
       onSaved();
-    } catch (error) {
-      toast.error(restErrorToastMessage(error));
+    } catch {
+      // Surfaced globally by the Apollo error link.
     }
   }
 

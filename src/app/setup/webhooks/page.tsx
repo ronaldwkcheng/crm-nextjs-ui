@@ -1,15 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useQuery } from "@apollo/client/react";
+import { useState } from "react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { SchemaOptionsDocument } from "@/graphql/operations/schema";
-import {
-  deleteWebhook,
-  listWebhooks,
-  type SpringPage,
-  type WebhookResponse,
-} from "@/lib/rest/webhook";
-import { restErrorToastMessage } from "@/lib/rest/apiError";
+import { DeleteWebhookDocument, WebhookListDocument } from "@/graphql/operations/webhook";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Modal } from "@/components/ui/Modal";
 import { Paginator } from "@/components/ui/Paginator";
@@ -17,15 +11,8 @@ import { WEBHOOK_EVENT_TYPE_LABELS, WebhookForm } from "@/components/schemaBuild
 import { confirmDialog } from "@/lib/ui/confirm";
 import { toast } from "@/lib/ui/toast";
 
-interface WebhooksResult {
-  key: string;
-  data: SpringPage<WebhookResponse> | null;
-}
-
 export default function WebhookListPage() {
   const [page, setPage] = useState(0);
-  const [reloadToken, setReloadToken] = useState(0);
-  const [result, setResult] = useState<WebhooksResult>({ key: "", data: null });
   const [createOpen, setCreateOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,32 +24,12 @@ export default function WebhookListPage() {
     ])
   );
 
-  const key = `${page}:${reloadToken}`;
+  const { data, loading, refetch } = useQuery(WebhookListDocument, {
+    variables: { page, size: 20 },
+  });
+  const [deleteWebhook] = useMutation(DeleteWebhookDocument);
 
-  useEffect(() => {
-    let cancelled = false;
-    listWebhooks({ page, size: 20 })
-      .then((data) => {
-        if (!cancelled) setResult({ key, data });
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        toast.error(restErrorToastMessage(error));
-        setResult({ key, data: null });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [key, page]);
-
-  const loading = result.key !== key;
-  const data = result.data;
-
-  function reload() {
-    setReloadToken((t) => t + 1);
-  }
-
-  async function handleDelete(id: number) {
+  async function handleDelete(id: string) {
     const { confirmed } = await confirmDialog({
       title: "Delete webhook",
       message: "Delete this webhook subscription? This cannot be undone.",
@@ -71,15 +38,15 @@ export default function WebhookListPage() {
     });
     if (!confirmed) return;
     try {
-      await deleteWebhook(id);
+      await deleteWebhook({ variables: { id } });
       toast.success("Webhook deleted.");
-      reload();
-    } catch (error) {
-      toast.error(restErrorToastMessage(error));
+      refetch();
+    } catch {
+      // Surfaced globally by the Apollo error link.
     }
   }
 
-  const webhooks = data?.content ?? [];
+  const webhooks = data?.webhooks.content ?? [];
 
   return (
     <div>
@@ -147,10 +114,10 @@ export default function WebhookListPage() {
             </table>
             {data && (
               <Paginator
-                page={data.number}
-                size={data.size}
-                totalElements={data.totalElements}
-                totalPages={data.totalPages}
+                page={data.webhooks.number}
+                size={data.webhooks.size}
+                totalElements={data.webhooks.totalElements}
+                totalPages={data.webhooks.totalPages}
                 onPageChange={setPage}
               />
             )}
@@ -188,7 +155,7 @@ export default function WebhookListPage() {
           onSubmittingChange={setSubmitting}
           onSaved={() => {
             setCreateOpen(false);
-            reload();
+            refetch();
           }}
         />
       </Modal>
