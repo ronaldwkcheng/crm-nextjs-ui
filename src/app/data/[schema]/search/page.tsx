@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useReducer, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@apollo/client/react";
 import { SchemaDetailDocument } from "@/graphql/operations/schema";
@@ -99,91 +100,101 @@ export default function AdvancedSearchPage() {
   const resultPage = resultsData?.searchInstancesByCriteria;
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-slate-900">
-        Advanced Search: {schema.displayName}
-      </h1>
+    <div className="space-y-5">
+      <div>
+        <Link
+          href={`/data/${schemaInternalName}`}
+          className="text-sm font-medium text-brand-600 hover:text-brand-700"
+        >
+          &larr; Back to {schema.displayName}
+        </Link>
+        <div className="mt-2">
+          <h1 className="text-xl font-semibold text-slate-900">Search {schema.displayName}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Build any combination of AND/OR/NOT conditions, including one-hop conditions across a
+            related record.
+          </p>
+        </div>
+      </div>
 
-      <div className="mt-6 space-y-4">
-        {root.kind === "group" && (
-          <SearchGroupBlock
-            node={root}
-            depth={0}
-            removable={false}
-            fields={searchableFields}
-            enumValuesByType={valuesByType}
-            dispatch={dispatch}
-          />
-        )}
+      {root.kind === "group" && (
+        <SearchGroupBlock
+          node={root}
+          removable={false}
+          fields={searchableFields}
+          enumValuesByType={valuesByType}
+          dispatch={dispatch}
+        />
+      )}
 
-        {errors.length > 0 && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            <ul className="list-disc space-y-1 pl-5">
-              {errors.map((error) => (
-                <li key={error}>{error}</li>
+      {errors.length > 0 && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+          <ul className="list-inside list-disc space-y-1 text-sm text-red-700">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        {sortableFields.length > 0 && (
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            Sort by
+            <select
+              value={sort?.property ?? ""}
+              onChange={(e) =>
+                setSort(
+                  e.target.value
+                    ? { property: e.target.value, direction: sort?.direction ?? "ASC" }
+                    : null
+                )
+              }
+              className="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="">&mdash; None &mdash;</option>
+              {sortableFields.map((f) => (
+                <option key={f.path} value={f.path}>
+                  {f.label}
+                </option>
               ))}
-            </ul>
-          </div>
+            </select>
+          </label>
+        )}
+        {sort && (
+          <select
+            value={sort.direction}
+            onChange={(e) => setSort({ ...sort, direction: e.target.value as "ASC" | "DESC" })}
+            className="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          >
+            <option value="ASC">Ascending</option>
+            <option value="DESC">Descending</option>
+          </select>
         )}
 
-        <div className="flex flex-wrap items-center gap-4">
-          {sortableFields.length > 0 && (
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-slate-600">Sort by</span>
-              <select
-                value={sort?.property ?? ""}
-                onChange={(e) =>
-                  setSort(
-                    e.target.value
-                      ? { property: e.target.value, direction: sort?.direction ?? "ASC" }
-                      : null
-                  )
-                }
-                className="rounded-md border border-slate-300 px-2 py-1 text-sm"
-              >
-                <option value="">None</option>
-                {sortableFields.map((f) => (
-                  <option key={f.path} value={f.path}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-              {sort && (
-                <select
-                  value={sort.direction}
-                  onChange={(e) => setSort({ ...sort, direction: e.target.value as "ASC" | "DESC" })}
-                  className="rounded-md border border-slate-300 px-2 py-1 text-sm"
-                >
-                  <option value="ASC">Ascending</option>
-                  <option value="DESC">Descending</option>
-                </select>
-              )}
-            </div>
-          )}
-
-          <div className="ml-auto flex gap-3">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Reset
-            </button>
-            <button
-              type="button"
-              onClick={handleSearch}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Search
-            </button>
-          </div>
+        <div className="ml-auto flex gap-2">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={handleSearch}
+            disabled={resultsLoading}
+            className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Search
+          </button>
         </div>
       </div>
 
       {activeSearch && (
-        <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
           {resultsLoading ? (
-            <LoadingSpinner />
+            <LoadingSpinner label="Searching..." />
           ) : (
             <>
               <InstanceTable

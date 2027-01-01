@@ -25,7 +25,7 @@ export function SearchConditionRow({
   const needsValue = searchOperatorNeedsValue(node.operator);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5">
       <select
         value={node.property ?? ""}
         onChange={(e) => dispatch({ type: "setProperty", id: node.id, property: e.target.value })}
@@ -74,7 +74,7 @@ export function SearchConditionRow({
         type="button"
         onClick={onRemove}
         aria-label="Remove condition"
-        className="px-1 text-slate-400 hover:text-red-600"
+        className="ml-auto shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
       >
         &times;
       </button>
