@@ -1,0 +1,444 @@
+scalar Long
+scalar DateTime
+scalar JSON
+
+type Query {
+    schema(internalName: String!): SchemaDefinition
+    schemas(page: Int = 0, size: Int = 20): SchemaDefinitionPage!
+    property(schemaInternalName: String!, internalName: String!): SchemaProperty
+
+    enumType(internalName: String!): EnumType
+    enumTypes(page: Int = 0, size: Int = 20): EnumTypePage!
+
+    association(internalName: String!): SchemaAssociation
+    associations(page: Int = 0, size: Int = 20): SchemaAssociationPage!
+
+    instance(schemaInternalName: String!, id: ID!): Instance
+    instances(schemaInternalName: String!, page: Int = 0, size: Int = 20): InstancePage!
+    searchInstances(
+        schemaInternalName: String!
+        filters: [InstanceFilterInput!]
+        sort: [InstanceSortInput!]
+        page: Int = 0
+        size: Int = 20
+    ): InstancePage!
+    searchInstancesByCriteria(
+        schemaInternalName: String!
+        criteria: SearchCriteriaInput!
+        sort: [InstanceSortInput!]
+        page: Int = 0
+        size: Int = 20
+    ): InstancePage!
+    instanceReport(schemaInternalName: String!, input: InstanceReportInput!): [InstanceReportRow!]!
+    linkedInstances(
+        schemaInternalName: String!
+        id: ID!
+        associationInternalName: String!
+        direction: AssociationDirection
+        page: Int = 0
+        size: Int = 20
+    ): InstancePage!
+
+    webhook(id: ID!): Webhook
+    webhooks(eventType: WebhookEventType, schemaInternalName: String, page: Int = 0, size: Int = 20): WebhookPage!
+}
+
+type Mutation {
+    createSchema(input: SchemaDefinitionInput!): SchemaDefinition!
+    updateSchema(internalName: String!, input: SchemaDefinitionUpdateInput!): SchemaDefinition!
+    deleteSchema(internalName: String!, cascade: Boolean = false): Boolean!
+
+    createProperty(schemaInternalName: String!, input: SchemaPropertyInput!): SchemaProperty!
+    updateProperty(schemaInternalName: String!, internalName: String!, input: SchemaPropertyUpdateInput!): SchemaProperty!
+    deleteProperty(schemaInternalName: String!, internalName: String!): Boolean!
+
+    createEnumType(input: EnumTypeInput!): EnumType!
+    updateEnumType(internalName: String!, input: EnumTypeUpdateInput!): EnumType!
+    deleteEnumType(internalName: String!): Boolean!
+
+    createEnumValue(enumTypeInternalName: String!, input: EnumValueInput!): EnumValue!
+    updateEnumValue(enumTypeInternalName: String!, itemValue: String!, input: EnumValueUpdateInput!): EnumValue!
+    deleteEnumValue(enumTypeInternalName: String!, itemValue: String!): Boolean!
+
+    createAssociation(input: SchemaAssociationInput!): SchemaAssociation!
+    updateAssociation(internalName: String!, input: SchemaAssociationUpdateInput!): SchemaAssociation!
+    deleteAssociation(internalName: String!, cascade: Boolean = false): Boolean!
+
+    createInstance(schemaInternalName: String!, properties: JSON!): Instance!
+    updateInstance(schemaInternalName: String!, id: ID!, properties: JSON!, version: Long!): Instance!
+    deleteInstance(schemaInternalName: String!, id: ID!, cascade: Boolean = false): Boolean!
+
+    linkInstances(schemaInternalName: String!, id: ID!, associationInternalName: String!, targetInstanceId: ID!, direction: AssociationDirection): Boolean!
+    unlinkInstances(schemaInternalName: String!, id: ID!, associationInternalName: String!, targetInstanceId: ID!, direction: AssociationDirection): Boolean!
+
+    # No updateWebhook: every Webhook field is immutable after creation (see Webhook, REST side), so
+    # changing a registration means deleting it and creating a new one, on both transports alike.
+    createWebhook(input: WebhookCreateInput!): Webhook!
+    deleteWebhook(id: ID!): Boolean!
+}
+
+type SchemaDefinition {
+    id: ID!
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+    properties: [SchemaProperty!]!
+}
+
+type SchemaDefinitionPage {
+    content: [SchemaDefinition!]!
+    totalElements: Long!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+}
+
+type SchemaProperty {
+    id: ID!
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+    propertyType: PropertyType!
+    visibility: PropertyVisibility!
+    enumTypeInternalName: String
+    currencyCode: String
+    required: Boolean!
+    resultType: PropertyType
+    formulaExpression: String
+    formulaDependencies: [SchemaPropertyFormulaDependency!]!
+}
+
+enum PropertyType {
+    NUMBER
+    STRING
+    DATE
+    TIME
+    DATETIME
+    EMAIL
+    PHONE_NUMBER
+    CURRENCY
+    SELECT_SINGLE
+    SELECT_MULTIPLE
+    CALCULATED
+}
+
+type SchemaPropertyFormulaDependency {
+    type: FormulaDependencyType!
+    propertyInternalName: String
+    associationInternalName: String
+    farSidePropertyInternalName: String
+}
+
+enum FormulaDependencyType {
+    PROPERTY
+    ASSOCIATION
+}
+
+enum PropertyVisibility {
+    VISIBLE
+    READ_ONLY
+    HIDDEN
+}
+
+type EnumType {
+    id: ID!
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+    values: [EnumValue!]!
+}
+
+type EnumTypePage {
+    content: [EnumType!]!
+    totalElements: Long!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+}
+
+type EnumValue {
+    id: ID!
+    itemLabel: String!
+    itemValue: String!
+    displayOrder: Int
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+}
+
+type SchemaAssociation {
+    id: ID!
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+    sourceSchemaInternalName: String!
+    targetSchemaInternalName: String!
+    cardinality: AssociationCardinality!
+    bidirectional: Boolean!
+    forwardLabel: String!
+    inverseLabel: String
+}
+
+enum AssociationCardinality {
+    ONE_TO_ONE
+    ONE_TO_MANY
+    MANY_TO_MANY
+}
+
+# Disambiguates navigation when a self-referencing bidirectional association matches the path
+# schema on both the source and target side.
+enum AssociationDirection {
+    FORWARD
+    INVERSE
+}
+
+type SchemaAssociationPage {
+    content: [SchemaAssociation!]!
+    totalElements: Long!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+}
+
+type Instance {
+    id: ID!
+    schemaInternalName: String!
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+    properties: JSON!
+}
+
+type InstancePage {
+    content: [Instance!]!
+    totalElements: Long!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+}
+
+type InstanceReportRow {
+    groupValue: JSON
+    aggregateValue: JSON
+}
+
+type Webhook {
+    id: ID!
+    eventType: WebhookEventType!
+    url: String!
+    # null means subscribed to eventType for every schema; set, it's scoped to just that one.
+    schemaInternalName: String
+    createdDate: DateTime!
+    lastUpdatedDate: DateTime!
+    version: Long!
+}
+
+type WebhookPage {
+    content: [Webhook!]!
+    totalElements: Long!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+}
+
+enum WebhookEventType {
+    INSTANCE_CREATED
+    INSTANCE_UPDATED
+    INSTANCE_DELETED
+    PROPERTY_VALUE_CHANGED
+}
+
+input WebhookCreateInput {
+    eventType: WebhookEventType!
+    url: String!
+    # Omit to subscribe to this event for every schema; set to scope delivery to one schema only.
+    schemaInternalName: String
+}
+
+input SchemaDefinitionInput {
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+}
+
+input SchemaDefinitionUpdateInput {
+    displayName: String!
+    summary: String
+    description: String
+    version: Long!
+}
+
+input SchemaPropertyInput {
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+    propertyType: PropertyType!
+    visibility: PropertyVisibility
+    enumTypeInternalName: String
+    currencyCode: String
+    required: Boolean
+    resultType: PropertyType
+    formulaExpression: String
+    formulaDependencies: [SchemaPropertyFormulaDependencyInput!]
+}
+
+input SchemaPropertyFormulaDependencyInput {
+    type: FormulaDependencyType!
+    propertyInternalName: String
+    associationInternalName: String
+    farSidePropertyInternalName: String
+}
+
+input SchemaPropertyUpdateInput {
+    displayName: String!
+    summary: String
+    description: String
+    visibility: PropertyVisibility!
+    required: Boolean!
+    version: Long!
+}
+
+input EnumTypeInput {
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+}
+
+input EnumTypeUpdateInput {
+    displayName: String!
+    summary: String
+    description: String
+    version: Long!
+}
+
+input EnumValueInput {
+    itemLabel: String!
+    itemValue: String!
+    displayOrder: Int
+}
+
+input EnumValueUpdateInput {
+    itemLabel: String!
+    displayOrder: Int
+    version: Long!
+}
+
+input SchemaAssociationInput {
+    displayName: String!
+    internalName: String!
+    summary: String
+    description: String
+    sourceSchemaInternalName: String!
+    targetSchemaInternalName: String!
+    cardinality: AssociationCardinality!
+    bidirectional: Boolean!
+    forwardLabel: String!
+    inverseLabel: String
+}
+
+input SchemaAssociationUpdateInput {
+    displayName: String!
+    summary: String
+    description: String
+    forwardLabel: String!
+    inverseLabel: String
+    version: Long!
+}
+
+input InstanceFilterInput {
+    property: String!
+    operator: FilterOperator!
+    value: JSON!
+}
+
+enum FilterOperator {
+    EQ
+    NEQ
+    GT
+    GTE
+    LT
+    LTE
+    CONTAINS
+}
+
+input InstanceSortInput {
+    property: String!
+    direction: SortDirection!
+}
+
+enum SortDirection {
+    ASC
+    DESC
+}
+
+# GraphQL has no union input type, so a SearchCriteria tree node (either a CONDITION leaf or a GROUP
+# branch, see SearchCriteria in the REST API) is represented as one flat shape discriminated by `type`,
+# carrying both kinds of fields; only the ones that apply to `type` should be set. `comparisonOperator`
+# and `logicalOperator` are named apart (rather than sharing a single `operator` field) since a CONDITION's
+# operator and a GROUP's operator are different enums.
+input SearchCriteriaInput {
+    type: SearchCriteriaNodeType!
+    property: String
+    comparisonOperator: SearchOperator
+    value: JSON
+    logicalOperator: LogicalOperator
+    children: [SearchCriteriaInput!]
+}
+
+enum SearchCriteriaNodeType {
+    CONDITION
+    GROUP
+}
+
+enum SearchOperator {
+    EQ
+    NEQ
+    GT
+    GTE
+    LT
+    LTE
+    CONTAINS
+    NOT_CONTAINS
+    IS_KNOWN
+    IS_NOT_KNOWN
+}
+
+enum LogicalOperator {
+    AND
+    OR
+    NOT
+}
+
+input InstanceReportInput {
+    groupByProperty: String!
+    aggregate: AggregateFunction
+    aggregateProperty: String
+    filters: [InstanceFilterInput!]
+}
+
+enum AggregateFunction {
+    COUNT
+    SUM
+    AVG
+    MIN
+    MAX
+}
